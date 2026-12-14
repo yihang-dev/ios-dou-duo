@@ -2329,7 +2329,11 @@ struct DYMessagesScreen: View {
             List {
                 Group {
                     friendStrip
-                    if #unavailable(iOS 27.1) { categoryStrip } else if isClassicChrome { DYHorizontalBarOnly { categoryStrip } }
+                    if #available(iOS 27.1, *) {
+                        if isClassicChrome { DYHorizontalBarOnly { categoryStrip } }
+                    } else {
+                        categoryStrip
+                    }
                     conversationRows
                     if let error, recent.isEmpty {
                         VStack(spacing: 10) {
@@ -5795,4 +5799,3 @@ private struct DYHorizontalBarOnly<Content: View>: View {
         if edge == nil { content() }
     }
 }
-

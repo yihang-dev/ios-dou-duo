@@ -14,8 +14,8 @@ concurrency:
 jobs:
   build:
     # 最低运行版本为 iOS 18；新系统分支仍用了 iOS 27.1 的 API（reservedRegions / DeviceHinge /
-    # toolbarMinimizationBehavior 等），只有 Xcode 27 镜像能编。xcode-27 是 GitHub 官方的 runner 标签
-    # （见 actions/runner-images：Xcode 27 GA，默认 Xcode 27.1，带 iOS 27 SDK）。
+    # toolbarMinimizationBehavior 等），需选择带相应 SDK 的 Xcode 镜像。
+    # xcode-27 是官方镜像标签；下面按实际安装版本选择并检查 SDK。
     runs-on: xcode-27
     timeout-minutes: 90
 
@@ -25,18 +25,34 @@ jobs:
       - name: 选择 Xcode 并检查 iOS SDK
         run: |
           set -euo pipefail
-          # 镜像里可能装了多个 Xcode；优先用版本号最大的（Xcode_27.x > Xcode.app 的默认链接）
-          CANDIDATE=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1 || true)
-          [ -n "$CANDIDATE" ] || { echo "::error::runner 上没有 Xcode"; exit 1; }
-          sudo xcode-select -s "$CANDIDATE"
+          CANDIDATE=$(python3 - <<'PY'
+          import pathlib, plistlib, re
+          candidates = []
+          for app in pathlib.Path('/Applications').glob('Xcode*.app'):
+              info = app / 'Contents/version.plist'
+              if not info.exists():
+                  continue
+              with info.open('rb') as stream:
+                  version = str(plistlib.load(stream).get('CFBundleShortVersionString', '0'))
+              print(f'Installed Xcode: {version} ({app})', file=__import__('sys').stderr)
+              key = tuple(int(n) for n in re.findall(r'\d+', version))
+              candidates.append((key, str(app)))
+          if not candidates:
+              raise SystemExit('No Xcode installation found')
+          print(max(candidates)[1])
+          PY
+          )
+          sudo xcode-select -s "$CANDIDATE/Contents/Developer"
           xcodebuild -version
           SDK=$(xcrun --sdk iphoneos --show-sdk-version)
           echo "iphoneos SDK = $SDK"
-          MAJOR=${SDK%%.*}
-          if [ "$MAJOR" -lt 27 ]; then
-            echo "::error::这台 runner 的 iOS SDK 是 $SDK，工程用了 iOS 27 的 API，编不了。runs-on 必须是 xcode-27。"
-            exit 1
-          fi
+          python3 - "$SDK" <<'PY'
+          import sys
+          version = tuple(int(n) for n in sys.argv[1].split('.'))
+          if (version + (0, 0))[:2] < (27, 1):
+              print(f'::error::当前 iOS SDK 为 {sys.argv[1]}，源码的新系统分支需要 iOS 27.1 或更新 SDK。')
+              raise SystemExit(1)
+          PY
 
       - name: 安装 XcodeGen
         run: |

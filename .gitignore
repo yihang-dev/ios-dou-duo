@@ -9,6 +9,7 @@ Vendor/VLCKit/*.zip
 release.local.sh
 att*/
 *.xcresult/
+/log
 
 # Local binary dependency may be a symlink during development.
 Vendor/VLCKit/VLCKit-all.xcframework

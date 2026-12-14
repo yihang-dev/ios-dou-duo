@@ -635,7 +635,7 @@ struct DYConceptShareBubble: View {
                     .accessibilityHidden(true)
                 panel
                     .padding(.trailing, tail)
-                    .glassEffect(.regular.tint(Color.black.opacity(0.6)),
+                    .ddCompatibleGlassEffect(.regular.tint(Color.black.opacity(0.6)),
                                  in: DYSpeechBubble(radius: 26, tail: tail, tailBottom: tailBottom))
                     .environment(\.colorScheme, .dark)
                     .scaleEffect(DYConceptMetrics.forwardBubbleScale, anchor: UnitPoint(x: 1, y: 1))
@@ -672,7 +672,7 @@ struct DYConceptShareBubble: View {
     private func tile(_ icon: String, _ label: String, _ fg: Color) -> some View {
         VStack(spacing: 8) {
             Image(systemName: icon).font(.system(size: 20, weight: .semibold)).foregroundStyle(fg)
-                .frame(width: 52, height: 52).glassEffect(.clear, in: .circle)
+                .frame(width: 52, height: 52).ddCompatibleGlassEffect(.clear, in: .circle)
             Text(label).font(.caption).foregroundStyle(fg.opacity(0.9))
         }
     }
